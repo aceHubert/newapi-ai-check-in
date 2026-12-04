@@ -5,8 +5,80 @@
 
 import os
 import random
+import sys
+from contextlib import asynccontextmanager
 from datetime import datetime
 from urllib.parse import urlparse
+
+
+def get_camoufox_headless() -> bool | str:
+    """根据环境变量和运行平台解析 Camoufox 的 headless 参数
+
+    支持环境变量 CAMOUFOX_HEADLESS:
+        - "true" / "1" / "yes": 无头模式 (True)
+        - "false" / "0" / "no": 有头模式 (False)
+        - "virtual": Linux Xvfb 虚拟显示器模式 ("virtual")
+        - "virtual-gpu": Linux 虚拟 GPU 显示器模式 ("virtual-gpu")
+        - 未设置或 "auto": 在无 DISPLAY/WAYLAND_DISPLAY 的 Linux 环境自动使用 True，其他环境默认 False
+    """
+    raw = os.getenv("CAMOUFOX_HEADLESS", "").strip().lower()
+    if raw in ("true", "1", "yes"):
+        return True
+    if raw in ("false", "0", "no"):
+        return False
+    if raw in ("virtual", "virtual-gpu"):
+        return raw
+    if sys.platform.startswith("linux") and not os.getenv("DISPLAY") and not os.getenv("WAYLAND_DISPLAY"):
+        return True
+    return False
+
+
+def _build_fallback_macos_screen():
+    """构建兼容 macOS 指纹生成的默认屏幕约束，避免小尺寸显示器/Xvfb 触发 RestrictiveConstraints"""
+    try:
+        from camoufox.fingerprints import Screen
+
+        return Screen(max_width=1920, max_height=1080)
+    except Exception:
+        try:
+            from browserforge.fingerprints import Screen
+
+            return Screen(max_width=1920, max_height=1080)
+        except Exception:
+            return None
+
+
+@asynccontextmanager
+async def open_camoufox(**kwargs):
+    """统一启动 AsyncCamoufox，支持配置 headless 并兼容低分辨率显示器下的 macOS 指纹生成"""
+    from camoufox.async_api import AsyncCamoufox
+
+    launch_kwargs = dict(kwargs)
+    if "headless" not in launch_kwargs or launch_kwargs["headless"] is None:
+        launch_kwargs["headless"] = get_camoufox_headless()
+
+    cm = AsyncCamoufox(**launch_kwargs)
+    try:
+        browser = await cm.__aenter__()
+    except Exception as exc:
+        is_screen_constraint_err = "screen" not in launch_kwargs and (
+            type(exc).__name__ == "RestrictiveConstraints" or "Cannot generate fingerprint" in str(exc)
+        )
+        if not is_screen_constraint_err:
+            raise
+        fallback_screen = _build_fallback_macos_screen()
+        if fallback_screen is not None:
+            launch_kwargs["screen"] = fallback_screen
+        cm = AsyncCamoufox(**launch_kwargs)
+        browser = await cm.__aenter__()
+
+    try:
+        yield browser
+    except BaseException as body_exc:
+        if not await cm.__aexit__(type(body_exc), body_exc, body_exc.__traceback__):
+            raise
+    else:
+        await cm.__aexit__(None, None, None)
 
 
 def parse_cookies(cookies_data) -> dict:

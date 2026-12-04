@@ -8,9 +8,12 @@ Cloudflare cf_clearance cookie 获取模块
 from __future__ import annotations
 
 import tempfile
-from camoufox.async_api import AsyncCamoufox
+
 from playwright_captcha import CaptchaType, ClickSolver, FrameworkType
+
+from utils.browser_utils import open_camoufox
 from utils.get_headers import get_browser_headers, print_browser_headers
+
 
 async def get_cf_clearance(
     url: str,
@@ -49,10 +52,9 @@ async def get_cf_clearance(
     with tempfile.TemporaryDirectory(prefix=f"camoufox_{safe_account_name}_cf_clearance_") as tmp_dir:
         print(f"ℹ️ {account_name}: Using temporary directory: {tmp_dir}")
         
-        async with AsyncCamoufox(
+        async with open_camoufox(
             persistent_context=True,
             user_data_dir=tmp_dir,
-            headless=False,
             humanize=True,
             locale="en-US",
             geoip=True if proxy_config else False,

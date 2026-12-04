@@ -339,6 +339,15 @@ Affs:
 - `TELEGRAM_BOT_TOKEN`: Telegram 机器人的 Token
 - `TELEGRAM_CHAT_ID`: 接收消息的 Chat ID
 
+## 浏览器运行模式配置（可选）
+
+支持通过环境变量 `CAMOUFOX_HEADLESS` 控制 Camoufox 浏览器的无头/有头模式：
+
+- `auto`（默认）：在无 `DISPLAY` / `WAYLAND_DISPLAY` 的 Linux 服务器或容器环境（如 Docker、青龙面板）自动启用无头模式（`True`）；在 Windows / macOS 或具备图形显示器的环境默认使用有头模式（`False`）
+- `true`：强制启用无头模式（省内存、无需安装 `Xvfb`）
+- `false`：强制启用有头模式
+- `virtual` / `virtual-gpu`：使用 Camoufox 内置的 Linux 虚拟显示器模式
+
 ## 防止Action因长时间无活动而自动禁止
 - `ACTIONS_TRIGGER_PAT`: 在Github Settings -> Developer Settings -> Personal access tokens -> Tokens(classic) 中新建一个包含repo和workflow的令牌
 

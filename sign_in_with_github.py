@@ -5,14 +5,15 @@
 
 import json
 import os
-from urllib.parse import urlparse, parse_qs
-from camoufox.async_api import AsyncCamoufox
+from urllib.parse import parse_qs, urlparse
+
 from playwright_captcha import CaptchaType, ClickSolver, FrameworkType
-from utils.browser_utils import filter_cookies, take_screenshot, save_page_content_to_file
+
+from utils.browser_utils import filter_cookies, open_camoufox, save_page_content_to_file, take_screenshot
 from utils.config import ProviderConfig
-from utils.wait_for_secrets import WaitForSecrets
 from utils.get_headers import get_browser_headers, print_browser_headers
 from utils.storage_state import ensure_storage_state_from_env
+from utils.wait_for_secrets import WaitForSecrets
 
 STORAGE_STATE_ENV_NAME = "STORATE_STATES_GITHUB"
 
@@ -65,10 +66,9 @@ class GitHubSignIn:
             f"ℹ️ {self.account_name}: Using client_id: {client_id}, auth_state: {auth_state}, cache_file: {cache_file_path}"
         )
 
-        async with AsyncCamoufox(
+        async with open_camoufox(
             # persistent_context=True,
             # user_data_dir=tmp_dir,
-            headless=False,
             humanize=True,
             locale="en-US",
             os="macos",  # 强制使用 macOS 指纹，避免跨平台指纹不一致问题
