@@ -9,8 +9,6 @@ from __future__ import annotations
 
 import tempfile
 
-from playwright_captcha import CaptchaType, ClickSolver, FrameworkType
-
 from utils.browser_utils import open_camoufox
 from utils.get_headers import get_browser_headers, print_browser_headers
 
@@ -67,6 +65,8 @@ async def get_cf_clearance(
             page = await browser.new_page()
             
             try:
+                from playwright_captcha import CaptchaType, ClickSolver, FrameworkType
+
                 print(f"ℹ️ {account_name}: Access {url} to trigger Cloudflare challenge")
                 
                 async with ClickSolver(

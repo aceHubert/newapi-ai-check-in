@@ -7,8 +7,6 @@ import json
 import os
 from urllib.parse import parse_qs, urlparse
 
-from playwright_captcha import CaptchaType, ClickSolver, FrameworkType
-
 from utils.browser_utils import filter_cookies, open_camoufox, save_page_content_to_file, take_screenshot
 from utils.config import ProviderConfig
 from utils.get_headers import get_browser_headers, print_browser_headers
@@ -100,6 +98,7 @@ class GitHubSignIn:
                 print(f"ℹ️ {self.account_name}: No auth cookies to set")
 
             page = await context.new_page()
+            from playwright_captcha import CaptchaType, ClickSolver, FrameworkType
 
             async with ClickSolver(
                 framework=FrameworkType.CAMOUFOX, page=page, max_attempts=5, attempt_delay=3
