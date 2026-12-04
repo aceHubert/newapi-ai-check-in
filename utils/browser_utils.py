@@ -34,16 +34,16 @@ def get_camoufox_headless() -> bool | str:
 
 
 def _build_fallback_macos_screen():
-    """构建兼容 macOS 指纹生成的默认屏幕约束，避免小尺寸显示器/Xvfb 触发 RestrictiveConstraints"""
+    """构建兼容 macOS Retina 指纹生成的默认屏幕约束（3840x2160 兼容 DPR=2 下的物理像素校验），避免小尺寸显示器/Xvfb 触发 RestrictiveConstraints 或缩放溢出"""
     try:
         from camoufox.fingerprints import Screen
 
-        return Screen(max_width=1920, max_height=1080)
+        return Screen(max_width=3840, max_height=2160)
     except Exception:
         try:
             from browserforge.fingerprints import Screen
 
-            return Screen(max_width=1920, max_height=1080)
+            return Screen(max_width=3840, max_height=2160)
         except Exception:
             return None
 
@@ -61,8 +61,11 @@ async def open_camoufox(**kwargs):
     try:
         browser = await cm.__aenter__()
     except Exception as exc:
+        err_msg = str(exc)
         is_screen_constraint_err = "screen" not in launch_kwargs and (
-            type(exc).__name__ == "RestrictiveConstraints" or "Cannot generate fingerprint" in str(exc)
+            type(exc).__name__ == "RestrictiveConstraints"
+            or "Cannot generate fingerprint" in err_msg
+            or "pixels, but this monitor has" in err_msg
         )
         if not is_screen_constraint_err:
             raise

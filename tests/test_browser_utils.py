@@ -93,7 +93,50 @@ def test_open_camoufox_retries_with_fallback_screen_on_restrictive_constraints(m
     assert calls[0]["headless"] is False
     assert "screen" not in calls[0]
     assert isinstance(calls[1]["screen"], DummyScreen)
-    assert (calls[1]["screen"].max_width, calls[1]["screen"].max_height) == (1920, 1080)
+    assert (calls[1]["screen"].max_width, calls[1]["screen"].max_height) == (3840, 2160)
+
+
+def test_open_camoufox_retries_on_retina_physical_scale_overflow(monkeypatch):
+    calls = []
+
+    class DummyScreen:
+        def __init__(self, max_width=None, max_height=None):
+            self.max_width = max_width
+            self.max_height = max_height
+
+    class DummyAsyncCamoufox:
+        def __init__(self, **kwargs):
+            self.kwargs = kwargs
+
+        async def __aenter__(self):
+            calls.append(dict(self.kwargs))
+            if len(calls) == 1:
+                raise ValueError(
+                    "window.outerWidth 1440 at display scale 2 needs 2880 pixels, but this monitor has 1920. Pass a smaller screen and window, or run headless."
+                )
+            return {"ok": True}
+
+        async def __aexit__(self, exc_type, exc, tb):
+            return False
+
+    fake_camoufox = types.ModuleType("camoufox")
+    fake_async_api = types.ModuleType("camoufox.async_api")
+    fake_async_api.AsyncCamoufox = DummyAsyncCamoufox
+    fake_fingerprints = types.ModuleType("camoufox.fingerprints")
+    fake_fingerprints.Screen = DummyScreen
+
+    monkeypatch.setitem(sys.modules, "camoufox", fake_camoufox)
+    monkeypatch.setitem(sys.modules, "camoufox.async_api", fake_async_api)
+    monkeypatch.setitem(sys.modules, "camoufox.fingerprints", fake_fingerprints)
+    monkeypatch.setenv("CAMOUFOX_HEADLESS", "false")
+
+    async def _run():
+        async with open_camoufox(os="macos") as browser:
+            assert browser["ok"] is True
+
+    asyncio.run(_run())
+    assert len(calls) == 2
+    assert (calls[1]["screen"].max_width, calls[1]["screen"].max_height) == (3840, 2160)
 
 
 def test_open_camoufox_does_not_retry_body_exceptions(monkeypatch):
