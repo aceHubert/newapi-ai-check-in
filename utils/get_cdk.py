@@ -15,16 +15,15 @@ import hashlib
 import json
 import os
 import time
-from typing import TYPE_CHECKING, Generator, AsyncGenerator
-from urllib.parse import urlparse, parse_qs
+from typing import TYPE_CHECKING, AsyncGenerator, Generator
+from urllib.parse import parse_qs, urlparse
 
-from camoufox.async_api import AsyncCamoufox
 from curl_cffi import requests as curl_requests
 
-from utils.browser_utils import take_screenshot, save_page_content_to_file
-from utils.http_utils import proxy_resolve, response_resolve
-from utils.get_headers import get_curl_cffi_impersonate
+from utils.browser_utils import open_camoufox, save_page_content_to_file, take_screenshot
 from utils.get_cf_clearance import get_cf_clearance
+from utils.get_headers import get_curl_cffi_impersonate
+from utils.http_utils import proxy_resolve, response_resolve
 
 if TYPE_CHECKING:
     from utils.config import AccountConfig
@@ -288,8 +287,7 @@ async def _get_x666_user_token(
             if http_proxy:
                 proxy_args["proxy"] = {"server": http_proxy} if isinstance(http_proxy, str) else http_proxy
 
-        async with AsyncCamoufox(
-            headless=False,
+        async with open_camoufox(
             humanize=True,
             locale="en-US",
             os="macos",
