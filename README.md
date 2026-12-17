@@ -1,14 +1,6 @@
 # newapi.ai 多账号自动签到
 
 用于公益站多账号每日签到。  
-
-Affs:
-- [AnyRouter](https://anyrouter.top/register?aff=wJrb)
-- [WONG](https://wzw.pp.ua/register?aff=N6Q9)
-- [薄荷 API](https://x666.me/register?aff=dgzt)
-- [Huan API](https://ai.huan666.de/register?aff=qEnU)
-- [42 API](https://api.42w.shop/sign-up?aff=Fkws)
-
 其它使用 `newapi.ai` 功能相似, 可自定义环境变量 `PROVIDERS` 支持或 `PR` 到仓库。
 
 ## 功能特性
