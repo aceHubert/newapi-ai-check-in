@@ -4,22 +4,30 @@ CheckIn 类
 """
 
 import asyncio
-import json
-import inspect
 import hashlib
+import inspect
+import json
 import os
 import tempfile
-from urllib.parse import urlparse, urlencode
+from urllib.parse import urlencode, urlparse
 
 from curl_cffi import requests as curl_requests
-from camoufox.async_api import AsyncCamoufox
+
+from utils.browser_utils import (
+    aliyun_captcha_check,
+    filter_cookies,
+    get_random_user_agent,
+    open_camoufox,
+    parse_cookies,
+    take_screenshot,
+)
 from utils.config import AccountConfig, ProviderConfig
-from utils.browser_utils import parse_cookies, filter_cookies, get_random_user_agent, take_screenshot, aliyun_captcha_check
 from utils.get_cf_clearance import get_cf_clearance
-from utils.http_utils import proxy_resolve, response_resolve
-from utils.topup import topup
 from utils.get_headers import get_browser_headers, get_curl_cffi_impersonate, print_browser_headers
+from utils.http_utils import proxy_resolve, response_resolve
 from utils.mask_utils import mask_username
+from utils.topup import topup
+
 
 class CheckIn:
     """newapi.ai 签到管理类"""
@@ -65,10 +73,9 @@ class CheckIn:
 
         with tempfile.TemporaryDirectory(prefix=f"camoufox_{self.safe_account_name}_waf_") as tmp_dir:
             print(f"ℹ️ {self.account_name}: Using temporary directory: {tmp_dir}")
-            async with AsyncCamoufox(
+            async with open_camoufox(
                 persistent_context=True,
                 user_data_dir=tmp_dir,
-                headless=False,
                 humanize=True,
                 locale="en-US",
                 geoip=True if self.camoufox_proxy_config else False,
@@ -129,10 +136,9 @@ class CheckIn:
 
         with tempfile.TemporaryDirectory(prefix=f"camoufox_{self.safe_account_name}_aliyun_captcha_") as tmp_dir:
             print(f"ℹ️ {self.account_name}: Using temporary directory: {tmp_dir}")
-            async with AsyncCamoufox(
+            async with open_camoufox(
                 persistent_context=True,
                 user_data_dir=tmp_dir,
-                headless=False,
                 humanize=True,
                 locale="en-US",
                 geoip=True if self.camoufox_proxy_config else False,
@@ -300,10 +306,9 @@ class CheckIn:
 
         with tempfile.TemporaryDirectory(prefix=f"camoufox_{self.safe_account_name}_status_") as tmp_dir:
             print(f"ℹ️ {self.account_name}: Using temporary directory: {tmp_dir}")
-            async with AsyncCamoufox(
+            async with open_camoufox(
                 user_data_dir=tmp_dir,
                 persistent_context=True,
-                headless=False,
                 humanize=True,
                 locale="en-US",
                 geoip=True if self.camoufox_proxy_config else False,
@@ -437,10 +442,9 @@ class CheckIn:
 
         with tempfile.TemporaryDirectory(prefix=f"camoufox_{self.safe_account_name}_auth_") as tmp_dir:
             print(f"ℹ️ {self.account_name}: Using temporary directory: {tmp_dir}")
-            async with AsyncCamoufox(
+            async with open_camoufox(
                 user_data_dir=tmp_dir,
                 persistent_context=True,
-                headless=False,
                 humanize=True,
                 locale="en-US",
                 geoip=True if self.camoufox_proxy_config else False,
@@ -599,10 +603,9 @@ class CheckIn:
 
         with tempfile.TemporaryDirectory(prefix=f"camoufox_{self.safe_account_name}_user_info_") as tmp_dir:
             print(f"ℹ️ {self.account_name}: Using temporary directory: {tmp_dir}")
-            async with AsyncCamoufox(
+            async with open_camoufox(
                 user_data_dir=tmp_dir,
                 persistent_context=True,
-                headless=False,
                 humanize=True,
                 locale="en-US",
                 geoip=True if self.camoufox_proxy_config else False,
@@ -1748,8 +1751,7 @@ class CheckIn:
             f"ℹ️ {self.account_name}: Executing site browser login (using proxy: {'true' if self.camoufox_proxy_config else 'false'})"
         )
 
-        async with AsyncCamoufox(
-            headless=False,
+        async with open_camoufox(
             humanize=True,
             locale="en-US",
             geoip=True if self.camoufox_proxy_config else False,
